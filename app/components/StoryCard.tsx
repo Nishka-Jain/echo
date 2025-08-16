@@ -2,11 +2,11 @@
 
 import React from 'react';
 import Link from 'next/link';
-import type { Story } from '@/lib/types'; // Assumes your Story type is in this path
+import type { Story } from '@/lib/types';
 import Voiceprint from './Voiceprint'; 
 
-// A simple, custom SVG component for the "Cupertino" icon
 const CupertinoIcon = ({ className }: { className?: string }) => (
+  // ... (SVG code remains the same)
   <svg
     className={className}
     viewBox="0 0 24 24"
@@ -19,7 +19,7 @@ const CupertinoIcon = ({ className }: { className?: string }) => (
     <circle cx="12" cy="12" r="10"></circle>
     <text
       x="50%"
-      y="52%" // Nudged slightly for better vertical centering
+      y="52%"
       dominantBaseline="middle"
       textAnchor="middle"
       fontSize="12"
@@ -46,10 +46,12 @@ const StoryCard = ({ id, title, speaker, tags, summary, promptCategoryLabel, ...
                 >
                     <CupertinoIcon className="w-6 h-6 text-stone-300 group-hover/card:text-stone-500 transition-colors" />
 
-                    {/* ✨ THIS IS THE LINE WE CHANGED ✨ */}
                     <span className="
-                      absolute top-full left-0 mt-2
-                      w-max max-w-md 
+                      absolute bottom-full right-0 mb-2
+                      md:top-full md:left-0 md:mt-2 md:bottom-auto md:right-auto
+                      w-max 
+                      /* ✨ THIS IS THE LINE WE CHANGED ✨ */
+                      max-w-xs md:max-w-sm lg:max-w-md 
                       bg-stone-800 text-white text-[14px] font-semibold 
                       px-3 py-1.5 rounded-md 
                       opacity-0 group-hover:opacity-100 

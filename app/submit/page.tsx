@@ -51,7 +51,7 @@ const PROMPTS = {
       { subheading: "Reflections", prompts: ["What advice would you give to someone new to this organization/business?", "If you could change one thing about your time here, what would it be?"] },
     ],
     'life-before-1960': [
-      { subheading: "Life in Early Cupertino", prompts: ["What brought your family to Cupertino?", "What did the town look like—homes, farms, orchards, streets?", "How did people earn a living?", "What schools, churches, or gathering places do you remember?", "How did neighbors interact—was there a strong sense of community?", "What were transportation and shopping like?", "What traditions or events were important to residents?", "How do you think life here compared to nearby towns?"] },
+      { subheading: "The Early Days (Before 1960)", prompts: ["What brought your family to Cupertino?", "What did the town look like—homes, farms, orchards, streets?", "How did people earn a living?", "What schools, churches, or gathering places do you remember?", "How did neighbors interact—was there a strong sense of community?", "What were transportation and shopping like?", "What traditions or events were important to residents?", "How do you think life here compared to nearby towns?"] },
     ],
     'life-1960-1980': [
       { subheading: "A Time of Growth (1960-1980)", prompts: ["What changes did you see in the community during the 1960s–80s?", "How did the city’s incorporation (1955) affect daily life?", "What new businesses, schools, or landmarks do you remember opening?", "How did orchards, farmland, and open space change?", "How did new residents shape the community’s culture?", "What local events or controversies stand out from that period?"] },
@@ -704,7 +704,7 @@ export default function SubmitPage() {
                                                     <h4 className="font-semibold text-stone-700">Select a time period:</h4>
                                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                         <button type="button" onClick={() => setFinalPromptKey('life-before-1960')} className={`p-3 text-sm rounded-md border text-center ${finalPromptKey === 'life-before-1960' ? 'bg-stone-800 text-white' : 'bg-white hover:bg-stone-100'}`}>The Early Days (Before 1960)</button>
-                                                        <button type="button" onClick={() => setFinalPromptKey('life-1960-1980')} className={`p-3 text-sm rounded-md border text-center ${finalPromptKey === 'life-1960-1980' ? 'bg-stone-800 text-white' : 'bg-white hover:bg-stone-100'}`}>Growth (1960 - 1980)</button>
+                                                        <button type="button" onClick={() => setFinalPromptKey('life-1960-1980')} className={`p-3 text-sm rounded-md border text-center ${finalPromptKey === 'life-1960-1980' ? 'bg-stone-800 text-white' : 'bg-white hover:bg-stone-100'}`}>A Time of Growth (1960 - 1980)</button>
                                                         <button type="button" onClick={() => setFinalPromptKey('life-1980-2000')} className={`p-3 text-sm rounded-md border text-center ${finalPromptKey === 'life-1980-2000' ? 'bg-stone-800 text-white' : 'bg-white hover:bg-stone-100'}`}>The Tech Boom (1980 - 2000)</button>
                                                         <button type="button" onClick={() => setFinalPromptKey('life-since-2000')} className={`p-3 text-sm rounded-md border text-center ${finalPromptKey === 'life-since-2000' ? 'bg-stone-800 text-white' : 'bg-white hover:bg-stone-100'}`}>The Modern Era (2000 - Present)</button>
                                                     </div>
@@ -715,9 +715,14 @@ export default function SubmitPage() {
                                             {mainPromptCategory === 'org' && (
                                                 <div className="space-y-3 animate-fade-in">
                                                     <h4 className="font-semibold text-stone-700">What is your focus?</h4>
-                                                    <div className="grid grid-cols-1 gap-3">
-                                                        <button type="button" onClick={() => setFinalPromptKey('org-history')} className={`p-4 text-left rounded-md border ${finalPromptKey === 'org-history' ? 'bg-stone-800 text-white' : 'bg-white hover:bg-stone-100'}`}>I want to share its history</button>
-                                                        <button type="button" onClick={() => setFinalPromptKey('org-volunteer')} className={`p-4 text-left rounded-md border ${finalPromptKey === 'org-volunteer' ? 'bg-stone-800 text-white' : 'bg-white hover:bg-stone-100'}`}>My experience as a volunteer/employee</button>
+                                                    {/* ✨ FIX: Changed grid layout and button classes for consistency */}
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                                        <button type="button" onClick={() => setFinalPromptKey('org-history')} className={`p-3 text-sm text-center rounded-md border ${finalPromptKey === 'org-history' ? 'bg-stone-800 text-white' : 'bg-white hover:bg-stone-100'}`}>
+                                                            I want to share its history
+                                                        </button>
+                                                        <button type="button" onClick={() => setFinalPromptKey('org-volunteer')} className={`p-3 text-sm text-center rounded-md border ${finalPromptKey === 'org-volunteer' ? 'bg-stone-800 text-white' : 'bg-white hover:bg-stone-100'}`}>
+                                                            My experience as a volunteer/employee
+                                                        </button>
                                                     </div>
                                                 </div>
                                             )}
@@ -730,13 +735,28 @@ export default function SubmitPage() {
                                     {/* Step 2: Record Audio */}
                                     {currentStep === stepOffsets.record && (
                                         <div className="animate-fade-in">
-                                            {isCupertinoStory && selectedPrompts.length > 0 && <PromptDisplay sections={selectedPrompts} />}
+                                            
+                                            {isCupertinoStory && selectedPrompts.length > 0 && (
+                                                <PromptDisplay 
+                                                    // ✨ THIS IS THE CHANGE ✨
+                                                    title={
+                                                        mainPromptCategory === 'life' 
+                                                            ? "Life in Cupertino" 
+                                                            : CATEGORY_DETAILS[finalPromptKey as keyof typeof CATEGORY_DETAILS]?.label
+                                                    } 
+                                                    sections={selectedPrompts} 
+                                                />
+                                            )}
+
                                             {!user ? (
                                                 <div className="text-center text-stone-600 p-8"><strong>Sign in to record and upload an audio memory. Once you have an account, you can edit or delete any submissions.</strong></div>
                                             ) : (
                                                 <>
+                                                    {/* For non-Cupertino stories, this will show the "Need an Idea?" version */}
                                                     {!isCupertinoStory && <RandomPromptGenerator />}
+                                                    
                                                     <AudioRecorder onRecordingComplete={setAudioFile} />
+                                                    
                                                     {audioFile && (<div className="mt-6 p-3 bg-green-50 border border-green-200 text-green-800 rounded-lg flex items-center gap-3 text-sm"><CheckCircle size={20} /><span>File ready: <strong>{audioFile.name}</strong></span></div>)}
                                                 </>
                                             )}

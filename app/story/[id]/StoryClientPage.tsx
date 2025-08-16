@@ -161,23 +161,31 @@ export default function StoryClientPage({ story }: { story: Story | null }) {
                 </nav>
 
                 <main className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-20">
-                    
-                    {isAuthor && (
-                        <div className="absolute top-12 right-4 flex items-center gap-2 z-20">
-                             <Link href={`/story/${story.id}/edit`} className="flex items-center gap-2 px-3 py-1.5 text-sm font-semibold text-stone-600 bg-stone-100 rounded-lg hover:bg-stone-200 transition-colors">
-                                <Edit size={14} /> Edit
-                            </Link>
-                            <button onClick={() => setShowDeleteModal(true)} className="flex items-center gap-2 px-3 py-1.5 text-sm font-semibold text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors">
-                                Delete
-                            </button>
-                        </div>
-                    )}
-
                     <article>
                     <header className="mb-12 border-b border-stone-200 pb-8">
-                            <h1 className="text-4xl md:text-6xl font-serif text-stone-900 tracking-tight -ml-1.5">{story.title}</h1>
+                                {/* ✨ START: New responsive container for the title and buttons */}
+                            <div className="flex flex-col-reverse gap-4 md:flex-row md:justify-between md:items-start">
+                                
+                                {/* The Story Title (now inside the flex container) */}
+                                <h1 className="text-4xl md:text-6xl font-serif text-stone-900 tracking-tight">
+                                    {story.title}
+                                </h1>
+
+                                {/* The Buttons (pasted here and classes updated) */}
+                                {isAuthor && (
+                                    <div className="flex flex-shrink-0 items-center gap-2 self-end md:self-auto">
+                                        <Link href={`/story/${story.id}/edit`} className="flex items-center gap-2 px-3 py-1.5 text-sm font-semibold text-stone-600 bg-stone-100 rounded-lg hover:bg-stone-200 transition-colors">
+                                            <Edit size={14} /> Edit
+                                        </Link>
+                                        <button onClick={() => setShowDeleteModal(true)} className="flex items-center gap-2 px-3 py-1.5 text-sm font-semibold text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors">
+                                            Delete
+                                        </button>
+                                    </div>
+                                )}
+                            </div>
+                            {/* ✨ END: New responsive container */}
                             {story.promptCategoryLabel && (
-                                <p className="mt-4 text-lg font-semibold text-amber-800 tracking-wide">
+                                <p className="mt-4 pl-0.5 text-lg mb-1 font-semibold text-amber-800 tracking-wide">
                                     {`Cupertino Stories: ${story.promptCategoryLabel}`}
                                 </p>
                             )}

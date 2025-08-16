@@ -11,9 +11,10 @@ type PromptSection = {
 
 interface PromptDisplayProps {
   sections: PromptSection[];
+  title?: string;
 }
 
-const PromptDisplay: React.FC<PromptDisplayProps> = ({ sections }) => {
+const PromptDisplay: React.FC<PromptDisplayProps> = ({ sections, title }) => {
   // Combine all prompts from all sections into a single flat array
   const allPrompts = sections.flatMap(section => 
     section.prompts.map(prompt => ({ subheading: section.subheading, prompt }))
@@ -39,7 +40,7 @@ const PromptDisplay: React.FC<PromptDisplayProps> = ({ sections }) => {
   return (
     <div className="mb-8 p-6 bg-stone-50 border border-stone-200 rounded-lg">
       <div className="flex justify-between items-center mb-4">
-        <h3 className="text-lg font-semibold text-stone-800">Need an idea?</h3>
+        <h3 className="text-lg font-semibold text-stone-800">{title || 'Need an idea?'}</h3>
         <button 
           onClick={() => setShowAll(!showAll)}
           className="flex items-center gap-2 text-sm font-semibold text-stone-600 hover:text-stone-900"

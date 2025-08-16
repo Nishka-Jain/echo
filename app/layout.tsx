@@ -36,6 +36,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning={true}>
       <head>
+        <meta name="color-scheme" content="light" />
         <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
         <link 
           rel="stylesheet" 
