@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useState, useRef, useEffect } from 'react'; 
 import Link from 'next/link';
 import type { Story } from '@/lib/types';
 import Voiceprint from './Voiceprint'; 
@@ -34,6 +34,23 @@ const CupertinoIcon = ({ className }: { className?: string }) => (
 
 const StoryCard = ({ id, title, speaker, tags, summary, promptCategoryLabel, ...story }: Story) => {
     const storyYear = story.specificYear || story.startYear;
+    const [isTooltipVisible, setIsTooltipVisible] = useState(false);
+    const tooltipRef = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+      const handleClickOutside = (event: MouseEvent) => {
+            if (tooltipRef.current && !tooltipRef.current.contains(event.target as Node)) {
+                setIsTooltipVisible(false);
+            }
+        };
+        // Add listener when the tooltip is visible
+        if (isTooltipVisible) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+        // Cleanup the listener
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [isTooltipVisible]);
 
     return (
         <Link 
@@ -41,22 +58,29 @@ const StoryCard = ({ id, title, speaker, tags, summary, promptCategoryLabel, ...
           className="group/card relative flex flex-col bg-white rounded-xl border border-stone-200 p-6 text-center transform transition-all duration-300 hover:shadow-xl hover:-translate-y-1 hover:z-20 hover:scale-[1.02]"
         >
             {promptCategoryLabel && (
+                // ✨ 4. Add ref and onClick to the tooltip's parent div
                 <div 
-                  className="group absolute top-2 right-2 p-1 z-10" 
+                  ref={tooltipRef}
+                  onClick={(e) => {
+                    e.preventDefault(); // Prevents the Link from navigating on icon click
+                    e.stopPropagation(); // Stops the event from bubbling up
+                    setIsTooltipVisible(!isTooltipVisible);
+                  }}
+                  className="group absolute top-2 right-2 p-1 z-10 cursor-pointer" 
                 >
                     <CupertinoIcon className="w-6 h-6 text-stone-300 group-hover/card:text-stone-500 transition-colors" />
 
-                    <span className="
+                    {/* ✨ 5. Update className to be dynamic */}
+                    <span className={`
                       absolute bottom-full right-0 mb-2
                       md:top-full md:left-0 md:mt-2 md:bottom-auto md:right-auto
-                      w-max 
-                      /* ✨ THIS IS THE LINE WE CHANGED ✨ */
-                      max-w-xs md:max-w-sm lg:max-w-md 
+                      w-max max-w-xs md:max-w-sm lg:max-w-md
                       bg-stone-800 text-white text-[14px] font-semibold 
                       px-3 py-1.5 rounded-md 
-                      opacity-0 group-hover:opacity-100 
                       transition-opacity duration-200 pointer-events-none
-                      shadow-lg">
+                      shadow-lg
+                      ${isTooltipVisible ? 'opacity-100' : 'opacity-0'} group-hover:opacity-100
+                    `}>
                         {`Cupertino Stories: ${promptCategoryLabel}`}
                     </span>
                 </div>
