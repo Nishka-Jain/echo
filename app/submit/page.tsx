@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { CheckCircle, X, Plus, ArrowRight, ArrowLeft, Pencil, CalendarDays, Tag, PartyPopper, Loader2, Languages, Camera, UploadCloud, UserCircle, Building, Home, Milestone, ChevronLeft, ChevronRight, List } from 'lucide-react';
 import AudioRecorder from '@/app/components/AudioRecorder';
@@ -188,7 +189,19 @@ function TranscriptionLoadingFacts() {
 }
 
 
-export default function SubmitPage() {
+
+// Wrapper for Suspense boundary
+export default function SubmitPageWrapper() {
+    return (
+        <Suspense fallback={null}>
+            <SubmitPage />
+        </Suspense>
+    );
+}
+
+function SubmitPage() {
+    const searchParams = useSearchParams();
+    const checkedParam = searchParams?.get('checked');
     const [isPromptModalOpen, setIsPromptModalOpen] = useState(false);
     const [currentStep, setCurrentStep] = useState(1);
     const [storyTitle, setStoryTitle] = useState('');
@@ -231,9 +244,8 @@ export default function SubmitPage() {
     const [mainPromptCategory, setMainPromptCategory] = useState(''); // 'life' or 'org'
     const [finalPromptKey, setFinalPromptKey] = useState(''); // e.g., 'life-before-1960'
 
-    
     // ✨ 1. ADD NEW STATE for the checkbox and prompt selection
-    const [isCupertinoStory, setIsCupertinoStory] = useState(false);
+    const [isCupertinoStory, setIsCupertinoStory] = useState(checkedParam === 'true');
     const [selectedCupertinoPrompt, setSelectedCupertinoPrompt] = useState('');
 
     // ✨ 2. MAKE THE STEPS ARRAY DYNAMIC based on the checkbox state
