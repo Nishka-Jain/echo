@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { CheckCircle, X, Plus, ArrowRight, ArrowLeft, Pencil, CalendarDays, Tag, PartyPopper, Loader2, Languages, Camera, UploadCloud, UserCircle, Building, Home, Milestone, ChevronLeft, ChevronRight, List } from 'lucide-react';
@@ -190,7 +190,16 @@ function TranscriptionLoadingFacts() {
 
 
 
-export default function SubmitPage() {
+// Wrapper for Suspense boundary
+export default function SubmitPageWrapper() {
+    return (
+        <Suspense fallback={null}>
+            <SubmitPage />
+        </Suspense>
+    );
+}
+
+function SubmitPage() {
     const searchParams = useSearchParams();
     const checkedParam = searchParams?.get('checked');
     const [isPromptModalOpen, setIsPromptModalOpen] = useState(false);
