@@ -461,6 +461,8 @@ function SubmitPage() {
                     const data = await response.json();
                     setSuggestedSummary(data.summary || '');
                     setSuggestedTags(data.tags || []);
+                    // Auto-fill summary if user hasn't typed anything yet
+                    setSummary(prev => prev.trim() === '' ? (data.summary || '') : prev);
                 } catch (error) {
                     console.error("Error fetching AI suggestions:", error);
                     toast.error("Could not generate AI suggestions.");
@@ -911,13 +913,11 @@ function SubmitPage() {
                                             {/* Summary Section */}
                                             <div>
                                                 <label htmlFor="summary" className="block text-sm font-medium text-stone-700 mb-1">Describe the story <span className="text-stone-500">(Optional)</span></label>
-                                                {suggestedSummary && !isGeneratingSuggestions && (
+                                                {/* If you want to show the AI suggestion as a note, you can keep this: */}
+                                                {suggestedSummary && !isGeneratingSuggestions && summary !== suggestedSummary && (
                                                     <div className="mb-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
                                                         <p className="text-sm font-medium text-blue-900 mb-2 flex items-center gap-2"><PartyPopper size={16}/> AI Suggestion</p>
                                                         <p className="text-stone-700 text-sm">{suggestedSummary}</p>
-                                                        <button type="button" onClick={() => setSummary(suggestedSummary)} className="mt-2 text-sm font-semibold text-blue-600 hover:text-blue-800">
-                                                            Use this summary
-                                                        </button>
                                                     </div>
                                                 )}
                                                 <textarea id="summary" value={summary} onChange={(e) => setSummary(e.target.value)} rows={4} className="w-full p-3 border border-stone-300 rounded-lg"></textarea>
