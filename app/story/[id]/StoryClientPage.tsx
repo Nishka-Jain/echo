@@ -17,7 +17,16 @@ import { doc, deleteDoc } from 'firebase/firestore';
 import { ref, deleteObject } from "firebase/storage";
 
 // Icon imports
+
 import { MapPin, Tag, UserCircle, Calendar, AlertTriangle, Edit, Loader2, Languages } from 'lucide-react';
+
+const DynamicVideoPlayer = dynamic(
+    () => import('@/app/components/CustomVideoPlayer'),
+    {
+        ssr: false,
+        loading: () => <div className="w-full h-[200px] bg-stone-50 animate-pulse rounded-lg flex items-center justify-center text-stone-500">Loading Video...</div>
+    }
+);
 
 const DynamicAudioPlayer = dynamic(
     () => import('@/app/components/CustomAudioPlayer'),
@@ -236,15 +245,17 @@ export default function StoryClientPage({ story }: { story: Story | null }) {
                                 </div>
                             )}
 
-                            {/* The audio player section */}
-                            <div className="bg-stone-50 rounded-lg p-6 border border-stone-200">
-                                <h3 className="font-semibold text-stone-800 mb-3">Listen to the Story</h3>
-                                {story.audioUrl ? (
-                                    <DynamicAudioPlayer src={story.audioUrl} />
-                                ) : (
-                                    <p className="text-stone-500">No audio was uploaded for this story.</p>
-                                )}
-                            </div>
+                                                        {/* The audio/video player section */}
+                                                        <div className="bg-stone-50 rounded-lg border border-stone-200">
+                                                            <h3 className="font-semibold text-stone-800 mb-3 px-6 pt-6">Listen to the Story</h3>
+                                                            {story.videoUrl ? (
+                                                                <DynamicVideoPlayer src={story.videoUrl} />
+                                                            ) : story.audioUrl ? (
+                                                                <DynamicAudioPlayer src={story.audioUrl} />
+                                                            ) : (
+                                                                <p className="text-stone-500 p-6">No audio or video was uploaded for this story.</p>
+                                                            )}
+                                                        </div>
                         </div>
                         
                         <div className="mt-12 prose prose-lg max-w-none prose-stone">

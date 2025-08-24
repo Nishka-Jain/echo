@@ -29,7 +29,7 @@ export default function Navbar({ variant = 'solid' }: NavbarProps) {
 
   const navLinks = [
     { href: "/about", label: "About" },
-    { href: "/submit", label: "Add a Story" },
+  { href: "/submit", label: "Share a Story" },
     { href: "/explore", label: "Explore" },
   ];
 

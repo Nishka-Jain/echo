@@ -9,6 +9,7 @@ export type Story = {
   age?: string;
   pronouns?: string;
   audioUrl?: string;
+  videoUrl?: string;
   summary: string;
   tags: string[];
   authorId?: string;

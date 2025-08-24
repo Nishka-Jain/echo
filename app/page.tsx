@@ -144,7 +144,7 @@ return (
             </p>
             <div className="mt-12 flex flex-col sm:flex-row justify-center items-center gap-4 mx-6 sm:mx-0">
         <Link href="/submit" className="w-full sm:w-auto bg-transparent border border-white/50 px-12 py-3 rounded-lg text-lg font-semibold hover:bg-white/10 transition-all shadow-md transform hover:-translate-y-0.5 flex items-center justify-center gap-3">
-          <Mic size={20} /> Add a Story
+          <Mic size={20} /> Share a Story
               </Link>
               <Link href="/explore" className="w-full sm:w-auto bg-white text-stone-800 px-8 py-3 rounded-lg text-lg font-semibold hover:bg-stone-200 transition-all shadow-md transform hover:-translate-y-0.5">
                 Explore Stories
@@ -271,7 +271,7 @@ return (
                 </div>
                 <div className="mt-13">
           <Link href="/submit" className="px-8 py-4 bg-stone-800 text-white font-semibold rounded-lg hover:bg-stone-900 transition-all shadow-md transform hover:-translate-y-1">
-            Add a Story
+            Share a Story
                   </Link>
                 </div>
             </div>

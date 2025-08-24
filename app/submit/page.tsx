@@ -1,10 +1,29 @@
+
 "use client";
+
+// Polyfill for fetchFile (since not exported by this ffmpeg build)
+async function fetchFilePolyfill(fileOrUrl: File | Blob | string) {
+    if (typeof window !== 'undefined' && (fileOrUrl instanceof File || fileOrUrl instanceof Blob)) {
+        return new Uint8Array(await fileOrUrl.arrayBuffer());
+    }
+    // fallback for URLs
+    const response = await fetch(fileOrUrl as string);
+    return new Uint8Array(await response.arrayBuffer());
+}
+
+
 
 import React, { useState, useEffect, useRef, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { CheckCircle, X, Plus, ArrowRight, ArrowLeft, Pencil, CalendarDays, Tag, PartyPopper, Loader2, Languages, Camera, UploadCloud, UserCircle, Building, Home, Milestone, ChevronLeft, ChevronRight, List } from 'lucide-react';
 import AudioRecorder from '@/app/components/AudioRecorder';
+import dynamic from 'next/dynamic';
+
+const DynamicVideoPlayer = dynamic(
+    () => import('@/app/components/CustomVideoPlayer'),
+    { ssr: false, loading: () => <div className="w-full h-[200px] bg-stone-50 animate-pulse rounded-lg flex items-center justify-center text-stone-500">Loading Video...</div> }
+);
 import { db, storage } from '@/lib/firebase';
 import { collection, addDoc } from "firebase/firestore";
 import Image from 'next/image';
@@ -200,6 +219,58 @@ export default function SubmitPageWrapper() {
 }
 
 function SubmitPage() {
+    // --- VIDEO UPLOAD & AUDIO EXTRACTION ---
+    const handleVideoUploadAndExtract = async (file: File) => {
+        setIsExtractingAudio(true);
+        setVideoUploadProgress(0);
+        setAudioUploadProgress(0);
+        setAudioFile(null);
+        setAudioFirebaseUrl(null);
+        setVideoFirebaseUrl(null);
+        setVideoAudioId(null);
+        try {
+            // 1. Dynamic imports for ffmpeg and uuid
+            const ffmpegModule = await import('@ffmpeg/ffmpeg');
+            console.log('ffmpegModule:', ffmpegModule);
+            const FFmpeg = ffmpegModule.FFmpeg;
+            if (!FFmpeg) throw new Error('FFmpeg WASM not loaded correctly');
+            const { v4: uuidv4 } = await import('uuid');
+
+            // 2. Generate a unique ID for this upload
+            const uniqueId = uuidv4();
+            setVideoAudioId(uniqueId);
+            // 3. Upload video to Firebase Storage (inside stories/videos)
+            const videoRef = ref(storage, `stories/videos/${uniqueId}-${file.name}`);
+            const videoSnapshot = await uploadBytes(videoRef, file);
+            const videoUrl = await getDownloadURL(videoSnapshot.ref);
+            setVideoFirebaseUrl(videoUrl);
+            setVideoUploadProgress(100);
+
+            // 4. Extract audio client-side using ffmpeg.wasm
+            const ffmpeg = new FFmpeg();
+            if (!ffmpeg.loaded) await ffmpeg.load();
+            await ffmpeg.writeFile(file.name, await fetchFilePolyfill(file));
+            const outputName = 'output.mp3';
+            await ffmpeg.exec(['-i', file.name, '-vn', '-acodec', 'libmp3lame', '-ar', '44100', '-ac', '2', '-b:a', '192k', outputName]);
+            const data = await ffmpeg.readFile(outputName);
+            const audioBlob = new Blob([data], { type: 'audio/mp3' });
+            const extractedAudioFile = new File([audioBlob], `${file.name.replace(/\.[^/.]+$/, '')}.mp3`, { type: 'audio/mp3' });
+            setAudioFile(extractedAudioFile);
+
+            // 5. Upload extracted mp3 to Firebase Storage (inside stories/audios)
+            const audioRef = ref(storage, `stories/audio/${uniqueId}-${extractedAudioFile.name}`);
+            const audioSnapshot = await uploadBytes(audioRef, extractedAudioFile);
+            const audioUrl = await getDownloadURL(audioSnapshot.ref);
+            setAudioFirebaseUrl(audioUrl);
+            setAudioUploadProgress(100);
+            toast.success('Video and audio uploaded!');
+        } catch (err) {
+            console.error('Video upload or audio extraction failed:', err);
+            toast.error('Failed to process video.');
+        } finally {
+            setIsExtractingAudio(false);
+        }
+    };
     const searchParams = useSearchParams();
     const checkedParam = searchParams?.get('checked');
     const [isPromptModalOpen, setIsPromptModalOpen] = useState(false);
@@ -215,6 +286,10 @@ function SubmitPage() {
     const [videoFirebaseUrl, setVideoFirebaseUrl] = useState<string | null>(null);
     const [audioTab, setAudioTab] = useState<'record' | 'upload' | 'video'>('record');
     const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
+    const [isExtractingAudio, setIsExtractingAudio] = useState(false);
+    const [videoUploadProgress, setVideoUploadProgress] = useState<number | null>(null);
+    const [audioUploadProgress, setAudioUploadProgress] = useState<number | null>(null);
+    const [videoAudioId, setVideoAudioId] = useState<string | null>(null);
     const [selectedTags, setSelectedTags] = useState<string[]>([]);
     const [customTag, setCustomTag] = useState('');
     const [location, setLocation] = useState<Place | null>(null);
@@ -527,6 +602,7 @@ function SubmitPage() {
                 speaker: speakerName,
                 photoUrl: photoUrl, 
                 audioUrl: audioFirebaseUrl,
+                videoUrl: videoFirebaseUrl || null,
                 tags: selectedTags, 
                 language: finalLanguage,
                 location: location,
@@ -614,7 +690,7 @@ function SubmitPage() {
                     ) : (
                         <>
                             <div className="text-center mb-12">
-                                <h1 className="text-4xl sm:text-5xl font-serif text-stone-900">Add a Story</h1>
+                                <h1 className="text-4xl sm:text-5xl font-serif text-stone-900">Share a Story</h1>
                                 <p className="mt-4 text-lg text-stone-600">Follow our guided process to capture and preserve an important story.</p>
                             </div>
 
@@ -865,8 +941,9 @@ function SubmitPage() {
                                                                     type="file"
                                                                     accept="video/mp4,video/quicktime,.mp4,.mov"
                                                                     className="hidden"
-                                                                    onChange={e => {
+                                                                    onChange={async e => {
                                                                         const file = e.target.files?.[0];
+                                                                        e.target.value = '';
                                                                         if (!file) return;
                                                                         if (!['video/mp4', 'video/quicktime'].includes(file.type)) {
                                                                             toast.error('Please upload an MP4 or MOV video.');
@@ -877,6 +954,7 @@ function SubmitPage() {
                                                                             return;
                                                                         }
                                                                         setVideoFile(file);
+                                                                        await handleVideoUploadAndExtract(file);
                                                                     }}
                                                                 />
                                                             </label>
@@ -890,6 +968,18 @@ function SubmitPage() {
                                                                         <span>File ready: <strong>{videoFile.name}</strong> ({(videoFile.size / 1024 / 1024).toFixed(2)} MB)</span>
                                                                         <button type="button" onClick={() => setVideoFile(null)} className="ml-2 text-red-500 hover:underline text-xs">Remove</button>
                                                                     </div>
+                                                                    {isExtractingAudio && (
+                                                                        <div className="flex items-center gap-2 text-blue-600 text-sm mt-2">
+                                                                            <Loader2 className="animate-spin" size={18} />
+                                                                            <span>Processing video and extracting audio...</span>
+                                                                        </div>
+                                                                    )}
+                                                                    {audioUploadProgress === 100 && audioFile && (
+                                                                        <div className="flex items-center gap-2 text-green-700 text-sm mt-2">
+                                                                            <CheckCircle size={16} />
+                                                                            <span>Audio extracted and uploaded: <strong>{audioFile.name}</strong></span>
+                                                                        </div>
+                                                                    )}
                                                                 </div>
                                                             )}
                                                         </div>
@@ -1047,24 +1137,34 @@ function SubmitPage() {
                                         </div>
                                     )}
 
-                                    {/* Step 5: Review & Submit */}
-                                    {currentStep === stepOffsets.review && (
-                                        <div className="space-y-4 text-stone-700 animate-fade-in">
-                                            {audioPreviewUrl && (<div className="bg-stone-50 rounded-lg p-4"><p className="text-sm font-medium text-stone-600 mb-2">Listen to your recording:</p><audio src={audioPreviewUrl} controls className="w-full" /></div>)}
-                                            <h4 className="text-lg font-semibold text-stone-800 border-b border-stone-200 pb-2 pt-4">Review your story details:</h4>
-                                            <div className="flex justify-between py-3 border-b border-stone-100"><strong className="font-medium text-stone-500">Title:</strong> <span className="text-right">{storyTitle || 'Not provided'}</span></div>
-                                            <div className="flex justify-between py-3 border-b border-stone-100"><strong className="font-medium text-stone-500">Speaker:</strong> <span className="text-right">{speakerName || 'Not provided'}</span></div>
-                                            {/* ✨ Add selected prompt to the review screen */}
-                                            {isCupertinoStory && (
-                                                <div className="flex justify-between py-3 border-b border-stone-100"><strong className="font-medium text-stone-500">Cupertino Category:</strong> <span className="text-right">{selectedCupertinoPrompt || 'None'}</span></div>
-                                            )}
-                                            <div className="flex justify-between py-3 border-b border-stone-100"><strong className="font-medium text-stone-500">Tags:</strong> <span className="text-right">{selectedTags.join(', ') || 'None'}</span></div>
-                                            <div className="flex justify-between py-3 border-b border-stone-100"><strong className="font-medium text-stone-500">Location:</strong> <span className="text-right">{location?.name || 'None'}</span></div>
-                                            <div className="flex justify-between py-3 border-b border-stone-100 items-start"><strong className="font-medium text-stone-500">Photo:</strong> {photoPreviewUrl ? <img src={photoPreviewUrl} alt="Speaker preview" className="w-16 h-16 rounded-lg object-cover" /> : 'None'}</div>
-                                            <div className="py-3"><strong className="font-medium text-stone-500">Summary:</strong> <p className="mt-1 text-stone-600 whitespace-pre-wrap">{summary || 'None'}</p></div>
-                                            <div className="py-3"><strong className="font-medium text-stone-500">Final Transcription:</strong><p className="mt-1 text-stone-600 whitespace-pre-wrap p-4 bg-stone-50 rounded-lg">{transcription || 'No transcription was provided.'}</p></div>
-                                        </div>
-                                    )}
+                                                                        {/* Step 5: Review & Submit */}
+                                                                        {currentStep === stepOffsets.review && (
+                                                                                <div className="space-y-4 text-stone-700 animate-fade-in">
+                                                                                        {(videoPreviewUrl || videoFirebaseUrl) ? (
+                                                                                            <div className="bg-stone-50 rounded-lg p-4">
+                                                                                                <p className="text-sm font-medium text-stone-600 mb-2">Preview your video:</p>
+                                                                                                <DynamicVideoPlayer src={videoPreviewUrl || videoFirebaseUrl} />
+                                                                                            </div>
+                                                                                        ) : audioPreviewUrl ? (
+                                                                                            <div className="bg-stone-50 rounded-lg p-4">
+                                                                                                <p className="text-sm font-medium text-stone-600 mb-2">Listen to your recording:</p>
+                                                                                                <audio src={audioPreviewUrl} controls className="w-full" />
+                                                                                            </div>
+                                                                                        ) : null}
+                                                                                        <h4 className="text-lg font-semibold text-stone-800 border-b border-stone-200 pb-2 pt-4">Review your story details:</h4>
+                                                                                        <div className="flex justify-between py-3 border-b border-stone-100"><strong className="font-medium text-stone-500">Title:</strong> <span className="text-right">{storyTitle || 'Not provided'}</span></div>
+                                                                                        <div className="flex justify-between py-3 border-b border-stone-100"><strong className="font-medium text-stone-500">Speaker:</strong> <span className="text-right">{speakerName || 'Not provided'}</span></div>
+                                                                                        {/* ✨ Add selected prompt to the review screen */}
+                                                                                        {isCupertinoStory && (
+                                                                                                <div className="flex justify-between py-3 border-b border-stone-100"><strong className="font-medium text-stone-500">Cupertino Category:</strong> <span className="text-right">{selectedCupertinoPrompt || 'None'}</span></div>
+                                                                                        )}
+                                                                                        <div className="flex justify-between py-3 border-b border-stone-100"><strong className="font-medium text-stone-500">Tags:</strong> <span className="text-right">{selectedTags.join(', ') || 'None'}</span></div>
+                                                                                        <div className="flex justify-between py-3 border-b border-stone-100"><strong className="font-medium text-stone-500">Location:</strong> <span className="text-right">{location?.name || 'None'}</span></div>
+                                                                                        <div className="flex justify-between py-3 border-b border-stone-100 items-start"><strong className="font-medium text-stone-500">Photo:</strong> {photoPreviewUrl ? <img src={photoPreviewUrl} alt="Speaker preview" className="w-16 h-16 rounded-lg object-cover" /> : 'None'}</div>
+                                                                                        <div className="py-3"><strong className="font-medium text-stone-500">Summary:</strong> <p className="mt-1 text-stone-600 whitespace-pre-wrap">{summary || 'None'}</p></div>
+                                                                                        <div className="py-3"><strong className="font-medium text-stone-500">Final Transcription:</strong><p className="mt-1 text-stone-600 whitespace-pre-wrap p-4 bg-stone-50 rounded-lg">{transcription || 'No transcription was provided.'}</p></div>
+                                                                                </div>
+                                                                        )}
                                 </form>
                                 <div className="pt-8 border-t border-stone-200 mt-8 flex justify-between items-center">
                                     <button type="button" onClick={handleBack} className={`p-3 rounded-lg flex items-center justify-center gap-2 bg-white text-stone-800 border border-stone-300 hover:bg-stone-100 transition-all font-semibold ${currentStep === 1 ? 'opacity-0 pointer-events-none' : 'opacity-100'}`}><ArrowLeft size={20}/> Back</button>

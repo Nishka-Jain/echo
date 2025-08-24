@@ -11,26 +11,27 @@ async function getStory(id: string): Promise<Story | null> {
 
         if (docSnap.exists()) {
             const data = docSnap.data();
-            const storyData: Story = {
-              id: docSnap.id,
-              title: data.title,
-              speaker: data.speaker,
-              age: data.age,
-              pronouns: data.pronouns,
-              summary: data.summary,
-              photoUrl: data.photoUrl,
-              audioUrl: data.audioUrl,
-              tags: data.tags,
-              location: data.location,
-              createdAt: data.createdAt?.toDate().toISOString(),
-              dateType: data.dateType,
-              startYear: data.startYear,
-              endYear: data.endYear,
-              specificYear: data.specificYear,
-              authorId: data.authorId,
-              transcription: data.transcription,
-              promptCategoryLabel: data.promptCategoryLabel, 
-            };
+                        const storyData: Story = {
+                            id: docSnap.id,
+                            title: data.title,
+                            speaker: data.speaker,
+                            age: data.age,
+                            pronouns: data.pronouns,
+                            summary: data.summary,
+                            photoUrl: data.photoUrl,
+                            audioUrl: data.audioUrl,
+                            videoUrl: data.videoUrl,
+                            tags: data.tags,
+                            location: data.location,
+                            createdAt: data.createdAt?.toDate().toISOString(),
+                            dateType: data.dateType,
+                            startYear: data.startYear,
+                            endYear: data.endYear,
+                            specificYear: data.specificYear,
+                            authorId: data.authorId,
+                            transcription: data.transcription,
+                            promptCategoryLabel: data.promptCategoryLabel, 
+                        };
             return storyData;
         } else {
             return null;
