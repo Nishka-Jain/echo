@@ -211,7 +211,10 @@ function SubmitPage() {
     const [speakerPhoto, setSpeakerPhoto] = useState<File | null>(null);
     const [audioFile, setAudioFile] = useState<File | null>(null);
     const [audioFirebaseUrl, setAudioFirebaseUrl] = useState<string | null>(null);
-    const [audioTab, setAudioTab] = useState('record');
+    const [videoFile, setVideoFile] = useState<File | null>(null);
+    const [videoFirebaseUrl, setVideoFirebaseUrl] = useState<string | null>(null);
+    const [audioTab, setAudioTab] = useState<'record' | 'upload' | 'video'>('record');
+    const [videoPreviewUrl, setVideoPreviewUrl] = useState<string | null>(null);
     const [selectedTags, setSelectedTags] = useState<string[]>([]);
     const [customTag, setCustomTag] = useState('');
     const [location, setLocation] = useState<Place | null>(null);
@@ -297,6 +300,7 @@ function SubmitPage() {
         setPhotoPreviewUrl(null);
     }, [speakerPhoto]);
 
+
     useEffect(() => {
         setTranscription('');
         setTranscriptionStatus('idle');
@@ -307,6 +311,15 @@ function SubmitPage() {
         }
         setAudioPreviewUrl(null);
     }, [audioFile]);
+
+    useEffect(() => {
+        if (videoFile) {
+            const url = URL.createObjectURL(videoFile);
+            setVideoPreviewUrl(url);
+            return () => URL.revokeObjectURL(url);
+        }
+        setVideoPreviewUrl(null);
+    }, [videoFile]);
 
     const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
@@ -768,20 +781,28 @@ function SubmitPage() {
                                                     {!isCupertinoStory && <RandomPromptGenerator />}
 
                                                     {/* Audio Tab Switcher */}
+
                                                     <div className="flex gap-2 mb-6">
                                                         <button
                                                             type="button"
                                                             className={`px-4 py-2 rounded-t-lg font-semibold border-b-2 transition-colors ${audioTab === 'record' ? 'border-stone-800 text-stone-900 bg-stone-50' : 'border-transparent text-stone-500 bg-white hover:bg-stone-50'}`}
                                                             onClick={() => setAudioTab('record')}
                                                         >
-                                                            Record
+                                                            Record Audio
                                                         </button>
                                                         <button
                                                             type="button"
                                                             className={`px-4 py-2 rounded-t-lg font-semibold border-b-2 transition-colors ${audioTab === 'upload' ? 'border-stone-800 text-stone-900 bg-stone-50' : 'border-transparent text-stone-500 bg-white hover:bg-stone-50'}`}
                                                             onClick={() => setAudioTab('upload')}
                                                         >
-                                                            Upload
+                                                            Upload Audio
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className={`px-4 py-2 rounded-t-lg font-semibold border-b-2 transition-colors ${audioTab === 'video' ? 'border-stone-800 text-stone-900 bg-stone-50' : 'border-transparent text-stone-500 bg-white hover:bg-stone-50'}`}
+                                                            onClick={() => setAudioTab('video')}
+                                                        >
+                                                            Upload Video
                                                         </button>
                                                     </div>
 
@@ -795,7 +816,7 @@ function SubmitPage() {
                                                         <div className="flex flex-col items-center gap-4 p-6 border border-stone-200 rounded-lg bg-stone-50">
                                                             <label htmlFor="audio-upload" className="flex flex-col items-center gap-2 cursor-pointer">
                                                                 <UploadCloud size={32} className="text-stone-600" />
-                                                                <span className="text-stone-700 font-medium">Upload an MP3 file (recommended max 10MB)</span>
+                                                                <span className="text-stone-700 font-medium">Upload an MP3 audio file (recommended max 10MB)</span>
                                                                 <input
                                                                     id="audio-upload"
                                                                     type="file"
@@ -813,7 +834,7 @@ function SubmitPage() {
                                                                             return;
                                                                         }
                                                                         if (file.size > 10 * 1024 * 1024) {
-                                                                            toast.error('File greater than 10MB may face issues.');
+                                                                            toast.error('File must be 10MB or less.');
                                                                             return;
                                                                         }
                                                                         setAudioFile(file);
@@ -827,6 +848,47 @@ function SubmitPage() {
                                                                         <CheckCircle size={16} className="text-green-600" />
                                                                         <span>File ready: <strong>{audioFile.name}</strong> ({(audioFile.size / 1024 / 1024).toFixed(2)} MB)</span>
                                                                         <button type="button" onClick={() => setAudioFile(null)} className="ml-2 text-red-500 hover:underline text-xs">Remove</button>
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )}
+
+                                                    {/* Video Tab */}
+                                                    {audioTab === 'video' && (
+                                                        <div className="flex flex-col items-center gap-4 p-6 border border-stone-200 rounded-lg bg-stone-50">
+                                                            <label htmlFor="video-upload" className="flex flex-col items-center gap-2 cursor-pointer">
+                                                                <UploadCloud size={32} className="text-stone-600" />
+                                                                <span className="text-stone-700 font-medium">Upload an MP4 or MOV video file (recommended max 10MB)</span>
+                                                                <input
+                                                                    id="video-upload"
+                                                                    type="file"
+                                                                    accept="video/mp4,video/quicktime,.mp4,.mov"
+                                                                    className="hidden"
+                                                                    onChange={e => {
+                                                                        const file = e.target.files?.[0];
+                                                                        if (!file) return;
+                                                                        if (!['video/mp4', 'video/quicktime'].includes(file.type)) {
+                                                                            toast.error('Please upload an MP4 or MOV video.');
+                                                                            return;
+                                                                        }
+                                                                        if (file.size > 10 * 1024 * 1024) {
+                                                                            toast.error('File must be 10MB or less.');
+                                                                            return;
+                                                                        }
+                                                                        setVideoFile(file);
+                                                                    }}
+                                                                />
+                                                            </label>
+                                                            {videoFile && (
+                                                                <div className="w-full flex flex-col items-center gap-2 mt-4">
+                                                                    {videoPreviewUrl && (
+                                                                        <video controls src={videoPreviewUrl} className="w-full max-h-64 rounded-lg" />
+                                                                    )}
+                                                                    <div className="flex items-center gap-2 text-sm text-stone-700">
+                                                                        <CheckCircle size={16} className="text-green-600" />
+                                                                        <span>File ready: <strong>{videoFile.name}</strong> ({(videoFile.size / 1024 / 1024).toFixed(2)} MB)</span>
+                                                                        <button type="button" onClick={() => setVideoFile(null)} className="ml-2 text-red-500 hover:underline text-xs">Remove</button>
                                                                     </div>
                                                                 </div>
                                                             )}
