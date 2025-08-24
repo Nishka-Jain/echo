@@ -601,7 +601,7 @@ function SubmitPage() {
                     ) : (
                         <>
                             <div className="text-center mb-12">
-                                <h1 className="text-4xl sm:text-5xl font-serif text-stone-900">Record a Memory</h1>
+                                <h1 className="text-4xl sm:text-5xl font-serif text-stone-900">Add a Story</h1>
                                 <p className="mt-4 text-lg text-stone-600">Follow our guided process to capture and preserve an important story.</p>
                             </div>
 
