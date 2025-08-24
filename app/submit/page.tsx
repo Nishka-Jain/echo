@@ -249,7 +249,7 @@ function SubmitPage() {
     const [selectedCupertinoPrompt, setSelectedCupertinoPrompt] = useState('');
 
     // ✨ 2. MAKE THE STEPS ARRAY DYNAMIC based on the checkbox state
-    const baseSteps = ["Who's Speaking", "Record Audio", "Review Transcription", "Add Details", "Review & Submit"];
+    const baseSteps = ["Who's Speaking", "Record or Upload", "Review Transcription", "Add Details", "Review & Submit"];
     const cupertinoPromptStep = "Cupertino Prompts";
     const steps = isCupertinoStory
       ? [baseSteps[0], cupertinoPromptStep, ...baseSteps.slice(1)]
@@ -746,13 +746,11 @@ function SubmitPage() {
                                         </div>
                                     )}
 
-                                    {/* Step 2: Record Audio */}
+                                    {/* Step 2: Record or Upload Content */}
                                     {currentStep === stepOffsets.record && (
                                         <div className="animate-fade-in">
-                                            
                                             {isCupertinoStory && selectedPrompts.length > 0 && (
                                                 <PromptDisplay 
-                                                    // ✨ THIS IS THE CHANGE ✨
                                                     title={
                                                         mainPromptCategory === 'life' 
                                                             ? "Life in Cupertino" 
@@ -768,10 +766,72 @@ function SubmitPage() {
                                                 <>
                                                     {/* For non-Cupertino stories, this will show the "Need an Idea?" version */}
                                                     {!isCupertinoStory && <RandomPromptGenerator />}
-                                                    
-                                                    <AudioRecorder onRecordingComplete={setAudioFile} />
-                                                    
-                                                    {audioFile && (<div className="mt-6 p-3 bg-green-50 border border-green-200 text-green-800 rounded-lg flex items-center gap-3 text-sm"><CheckCircle size={20} /><span>File ready: <strong>{audioFile.name}</strong></span></div>)}
+
+                                                    {/* Audio Tab Switcher */}
+                                                    <div className="flex gap-2 mb-6">
+                                                        <button
+                                                            type="button"
+                                                            className={`px-4 py-2 rounded-t-lg font-semibold border-b-2 transition-colors ${audioTab === 'record' ? 'border-stone-800 text-stone-900 bg-stone-50' : 'border-transparent text-stone-500 bg-white hover:bg-stone-50'}`}
+                                                            onClick={() => setAudioTab('record')}
+                                                        >
+                                                            Record
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            className={`px-4 py-2 rounded-t-lg font-semibold border-b-2 transition-colors ${audioTab === 'upload' ? 'border-stone-800 text-stone-900 bg-stone-50' : 'border-transparent text-stone-500 bg-white hover:bg-stone-50'}`}
+                                                            onClick={() => setAudioTab('upload')}
+                                                        >
+                                                            Upload
+                                                        </button>
+                                                    </div>
+
+                                                    {/* Record Tab */}
+                                                    {audioTab === 'record' && (
+                                                        <AudioRecorder onRecordingComplete={setAudioFile} />
+                                                    )}
+
+                                                    {/* Upload Tab */}
+                                                    {audioTab === 'upload' && (
+                                                        <div className="flex flex-col items-center gap-4 p-6 border border-stone-200 rounded-lg bg-stone-50">
+                                                            <label htmlFor="audio-upload" className="flex flex-col items-center gap-2 cursor-pointer">
+                                                                <UploadCloud size={32} className="text-stone-600" />
+                                                                <span className="text-stone-700 font-medium">Upload an MP3 file (recommended max 10MB)</span>
+                                                                <input
+                                                                    id="audio-upload"
+                                                                    type="file"
+                                                                    accept="audio/mp3,audio/mpeg,.mp3"
+                                                                    className="hidden"
+                                                                    onChange={e => {
+                                                                        const file = e.target.files?.[0];
+                                                                        if (!file) return;
+                                                                        if (file.type !== 'audio/mp3' && file.type !== 'audio/mpeg') {
+                                                                            toast.error('Please upload an MP3 file.');
+                                                                            return;
+                                                                        }
+                                                                        if (!file.name.toLowerCase().endsWith('.mp3')) {
+                                                                            toast.error('File must have .mp3 extension.');
+                                                                            return;
+                                                                        }
+                                                                        if (file.size > 10 * 1024 * 1024) {
+                                                                            toast.error('File greater than 10MB may face issues.');
+                                                                            return;
+                                                                        }
+                                                                        setAudioFile(file);
+                                                                    }}
+                                                                />
+                                                            </label>
+                                                            {audioFile && (
+                                                                <div className="w-full flex flex-col items-center gap-2 mt-4">
+                                                                    <audio controls src={URL.createObjectURL(audioFile)} className="w-full" />
+                                                                    <div className="flex items-center gap-2 text-sm text-stone-700">
+                                                                        <CheckCircle size={16} className="text-green-600" />
+                                                                        <span>File ready: <strong>{audioFile.name}</strong> ({(audioFile.size / 1024 / 1024).toFixed(2)} MB)</span>
+                                                                        <button type="button" onClick={() => setAudioFile(null)} className="ml-2 text-red-500 hover:underline text-xs">Remove</button>
+                                                                    </div>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )}
                                                 </>
                                             )}
                                         </div>
