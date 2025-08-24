@@ -1140,12 +1140,12 @@ function SubmitPage() {
                                                                         {/* Step 5: Review & Submit */}
                                                                         {currentStep === stepOffsets.review && (
                                                                                 <div className="space-y-4 text-stone-700 animate-fade-in">
-                                                                                        {(videoPreviewUrl || videoFirebaseUrl) ? (
-                                                                                            <div className="bg-stone-50 rounded-lg p-4">
-                                                                                                <p className="text-sm font-medium text-stone-600 mb-2">Preview your video:</p>
-                                                                                                <DynamicVideoPlayer src={videoPreviewUrl || videoFirebaseUrl} />
-                                                                                            </div>
-                                                                                        ) : audioPreviewUrl ? (
+                                                                                                                                    {(videoPreviewUrl || videoFirebaseUrl) ? (
+                                                                                                                                        <div className="bg-stone-50 rounded-lg p-4">
+                                                                                                                                            <p className="text-sm font-medium text-stone-600 mb-2">Preview your video:</p>
+                                                                                                                                            <DynamicVideoPlayer src={(videoPreviewUrl || videoFirebaseUrl) ?? ''} />
+                                                                                                                                        </div>
+                                                                                                                                    ) : audioPreviewUrl ? (
                                                                                             <div className="bg-stone-50 rounded-lg p-4">
                                                                                                 <p className="text-sm font-medium text-stone-600 mb-2">Listen to your recording:</p>
                                                                                                 <audio src={audioPreviewUrl} controls className="w-full" />
